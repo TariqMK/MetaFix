@@ -1,6 +1,11 @@
 """Update check tests use a fake GitHub response and never go online."""
+import io
+import ssl
 import unittest
 from unittest.mock import patch
+import urllib.error
+
+import truststore
 
 from metafix import create_app, updates
 
@@ -30,6 +35,28 @@ class UpdateCheckTests(unittest.TestCase):
             raise OSError('no network')
         with self.assertRaisesRegex(ValueError, 'Could not reach GitHub'):
             updates.check('1.0.0', offline)
+
+    def test_request_uses_the_operating_system_verifier(self):
+        body = io.BytesIO(b'{"tag_name": "v1.4.0", "html_url": "%s"}' % PAGE.encode())
+        with patch.object(updates.urllib.request, 'urlopen', return_value=body) as urlopen:
+            self.assertTrue(updates.check('1.3.9')['newer'])
+        context = urlopen.call_args.kwargs.get('context')
+        self.assertIsInstance(context, truststore.SSLContext)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    def test_certificate_failure_does_not_blame_the_connection(self):
+        failure = urllib.error.URLError(ssl.SSLCertVerificationError(1, 'certificate verify failed'))
+        with patch.object(updates.urllib.request, 'urlopen', side_effect=failure):
+            with self.assertRaisesRegex(ValueError, "Can't check GitHub's security certificate") as caught:
+                updates.check('1.0.0')
+        self.assertNotIn('connection', str(caught.exception))
+
+    def test_other_url_errors_still_blame_the_connection(self):
+        failure = urllib.error.URLError(OSError('no route to host'))
+        with patch.object(updates.urllib.request, 'urlopen', side_effect=failure):
+            with self.assertRaisesRegex(ValueError, 'Could not reach GitHub'):
+                updates.check('1.0.0')
 
     def test_unexpected_release_url_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'could not read'):

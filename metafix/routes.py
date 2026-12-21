@@ -1,6 +1,8 @@
 """HTTP interface and native file-picker endpoints."""
+import logging
 import os
 import shutil
+import sys
 import webview
 from flask import Blueprint, request, jsonify, render_template, g
 from .config import state, save_config
@@ -8,9 +10,10 @@ from .fields import ALL_DEST_FIELDS, COPY_SOURCE_FIELDS, DEST_FIELD_GROUPS
 from .metadata import read_metadata_batch
 from .files import _add_paths, _file_list, collect_paths
 from .session import session_lock
-from . import operations, updates, __version__
+from . import operations, support, updates, __version__
 
 routes = Blueprint("metafix", __name__)
+log = logging.getLogger(__name__)
 
 
 @routes.route("/")
@@ -26,7 +29,8 @@ def get_config():
         "dest_fields": ALL_DEST_FIELDS,
         "dest_field_groups": DEST_FIELD_GROUPS,
         "copy_source_fields": COPY_SOURCE_FIELDS,
-        "is_windows": os.name == "nt"
+        "is_windows": os.name == "nt",
+        "file_manager": {"darwin": "Finder", "win32": "File Explorer"}.get(sys.platform, "the file manager")
     })
 
 
@@ -65,6 +69,7 @@ def browse_tool(name, key):
     )
     if result:
         path = result[0]
+        log.info("Setting %s: %s -> %s", key, state["config"].get(key) or "not set", path)
         state["config"][key] = path
         save_config(state["config"])
         return jsonify({"ok": True, "path": path})
@@ -104,6 +109,7 @@ def add_folder():
         return jsonify({'error': 'recursive must be true or false'}), 400
     result = webview.windows[0].create_file_dialog(webview.FOLDER_DIALOG)
     if result:
+        log.info("Add folder: %s, subfolders %s", result[0], "included" if recursive else "not included")
         _add_paths(collect_paths([result[0]], recursive=recursive))
     return jsonify({"files": _file_list()})
 
@@ -118,6 +124,7 @@ def drop_files():
     recursive = data.get("recursive", False)
     if not isinstance(recursive, bool):
         return jsonify({'error': 'recursive must be true or false'}), 400
+    log.info("Dropped %d items", len(paths))
     _add_paths(collect_paths(paths, recursive=recursive))
     return jsonify({"files": _file_list()})
 
@@ -195,14 +202,40 @@ def open_release_page():
     return jsonify({"ok": True})
 
 
+@routes.route("/api/help/logs", methods=["POST"])
+def view_logs():
+    return jsonify(support.show_log())
+
+
+@routes.route("/api/help/report", methods=["POST"])
+def report_problem():
+    return jsonify(support.report_problem(__version__))
+
+
+@routes.route("/api/help/licences", methods=["GET"])
+def licences():
+    return jsonify({"text": support.licences()})
+
+
+@routes.after_request
+def log_failure(response):
+    """Record every message the user sees when a request is refused."""
+    if response.status_code >= 400 and response.is_json:
+        details = response.get_json() or {}
+        log.warning("%s refused (%d): %s", request.path, response.status_code, details.get("error"))
+        for path, message in (details.get("file_errors") or {}).items():
+            log.warning("%s: %s", path, message)
+    return response
+
+
 @routes.before_request
 def lock_session():
     if not request.path.startswith('/api/'):
         return None
     if request.method == 'POST' and not isinstance(request.get_json(silent=True), dict):
         return jsonify({'error': 'Request must be a JSON object'}), 400
-    # Update checks touch no session state, so a slow network never blocks file work.
-    if request.path.startswith('/api/update/'):
+    # Update checks and help touch no session state, so they never block file work or wait for it.
+    if request.path.startswith(('/api/update/', '/api/help/')):
         return None
     if not session_lock.acquire(blocking=False):
         return jsonify({'error': 'Another operation is in progress'}), 409

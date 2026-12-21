@@ -1,3 +1,5 @@
 flask
 pywebview[qt]
 python-dateutil
+# Checks HTTPS certificates with the operating system, not Python's own list of roots.
+truststore>=0.10

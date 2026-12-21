@@ -173,6 +173,8 @@
     user-select: text;
   }
 
+  .help-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+
   /* ── LAYOUT ── */
   .main { display: flex; flex: 1; min-height: 0; }
   .file-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -382,6 +384,8 @@
     border-radius: 16px;
     box-shadow: var(--shadow);
   }
+  .licences-dialog { width: 720px; }
+  .licences-dialog .cleanup-list { max-height: 60vh; white-space: pre-wrap; }
   .cleanup-dialog::backdrop { background: var(--scrim); }
   .cleanup-dialog h2 { font-size: 20px; line-height: 28px; font-weight: 500; margin-bottom: 8px; }
   .cleanup-dialog p { color: var(--text2); margin-bottom: 16px; }

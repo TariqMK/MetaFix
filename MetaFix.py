@@ -25,6 +25,10 @@ def self_test():
     except Exception as exc:
         problems.append(f'App files: {exc}')
         __version__ = '?'
+    if getattr(sys, 'frozen', False):
+        from metafix.support import LICENCES_FILE
+        if not LICENCES_FILE.is_file():
+            problems.append('Licence notices are missing')
     try:
         import webview.platforms.qt  # Loads Qt and Qt WebEngine with their native libraries.
     except Exception as exc:
@@ -43,5 +47,7 @@ if __name__ == '__main__':
     # --smoke-test is the old name, kept so existing scripts still work.
     if '--self-test' in sys.argv or '--smoke-test' in sys.argv:
         raise SystemExit(self_test())
+    from metafix import app_log, __version__
+    app_log.start(__version__)  # First, so a failure while loading the window is logged too.
     from metafix.desktop import main
     main()

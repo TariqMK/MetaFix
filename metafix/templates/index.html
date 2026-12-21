@@ -47,6 +47,11 @@
     <button class="btn" onclick="browseFfmpeg()">Choose</button>
   </div>
   <p class="help">ExifTool edits every format except AVI. FFmpeg and ffprobe are only needed for AVI files.</p>
+  <div class="help-row">
+    <button class="btn" data-modal onclick="viewLogs()" title="Show the log file in the file manager" id="logsBtn">View logs</button>
+    <button class="btn" data-modal onclick="reportProblem()" title="Open the bug report page in your browser. Nothing is sent until you submit it there.">Report a problem…</button>
+    <button class="btn" data-modal onclick="showLicences()" title="Licences of MetaFix and the software it includes">Licences</button>
+  </div>
 </div>
 
 <!-- MAIN -->
@@ -231,6 +236,25 @@
   <form method="dialog" class="cleanup-actions">
     <button class="btn" value="keep" autofocus data-modal>Keep backups</button>
     <button class="btn danger" value="delete" id="cleanupConfirm" data-modal></button>
+  </form>
+</dialog>
+
+<!-- Shown when the file manager or browser can't be opened -->
+<dialog class="cleanup-dialog" id="helpDialog" aria-labelledby="helpTitle">
+  <h2 id="helpTitle"></h2>
+  <p id="helpMessage"></p>
+  <div class="cleanup-list" id="helpPath"></div>
+  <form method="dialog" class="cleanup-actions">
+    <button class="btn" type="button" id="helpCopy" onclick="copyHelpPath()" data-modal></button>
+    <button class="btn" value="close" autofocus data-modal>Close</button>
+  </form>
+</dialog>
+
+<dialog class="cleanup-dialog licences-dialog" id="licencesDialog" aria-labelledby="licencesTitle">
+  <h2 id="licencesTitle">Licences</h2>
+  <pre class="cleanup-list" id="licencesText" tabindex="0"></pre>
+  <form method="dialog" class="cleanup-actions">
+    <button class="btn" value="close" autofocus data-modal>Close</button>
   </form>
 </dialog>
 

@@ -7,6 +7,7 @@ MetaFix.spec
 dist/
 release-assets/
 metafix/_version.txt
+metafix/THIRD-PARTY-LICENSES.txt
 __pycache__/
 *.pyc
 .venv/

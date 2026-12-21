@@ -1,10 +1,15 @@
 """Read media timestamps with format-specific fallbacks."""
 import json
+import logging
+import time
 from pathlib import Path
 from .fields import AVI_EXTS
 from .dates import _strip_tz, format_datetime
 from .exiftool import run_exiftool
 from .ffmpeg import ffmpeg_available, ffmpeg_read_creation_time
+
+log = logging.getLogger(__name__)
+
 
 def normalise_path(p):
     return str(Path(p)).replace("\\", "/")
@@ -16,6 +21,7 @@ def read_metadata_batch(files):
     if not files:
         return {}
 
+    started = time.monotonic()
     avi_files  = [f for f in files if Path(f).suffix.lower() in AVI_EXTS]
     other_files = [f for f in files if Path(f).suffix.lower() not in AVI_EXTS]
 
@@ -55,7 +61,7 @@ def read_metadata_batch(files):
                 for f in other_files:
                     result[f] = {"value": "—", "field": ""}
         except Exception as e:
-            print("read_metadata_batch error:", e)
+            log.warning("Dates could not be read from %d files: %s", len(other_files), e)
             for f in other_files:
                 result[f] = {"value": "—", "field": "", "error": str(e)}
 
@@ -82,6 +88,9 @@ def read_metadata_batch(files):
                 pass
         result[f] = {"value": val or "—", "field": field}
 
+    undated = sum(1 for entry in result.values() if not entry["field"])
+    log.info("Read dates from %d files (%d AVI) in %.1f s: %d without a date",
+             len(files), len(avi_files), time.monotonic() - started, undated)
     return result
 
 

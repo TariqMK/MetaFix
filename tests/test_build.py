@@ -19,6 +19,9 @@ class BuildPathsTest(unittest.TestCase):
                 (root / 'metafix/templates').mkdir(parents=True)
                 (root / 'metafix/static').mkdir()
                 (root / 'docs/assets').mkdir(parents=True)
+                (root / 'packaging/licences').mkdir(parents=True)
+                (root / 'LICENSE').write_text('GPL fixture')
+                (root / 'packaging/licences/LGPL-3.0.txt').write_text('LGPL fixture')
                 (root / 'docs/assets/icon.png').write_bytes(b'icon fixture')
                 (root / 'docs/assets/icon.ico').write_bytes(b'ico fixture')
                 (root / 'docs/assets/icon.icns').write_bytes(b'icns fixture')
@@ -59,7 +62,7 @@ class BuildPathsTest(unittest.TestCase):
                                 self.assertFalse(Path(source).is_absolute())
                                 self.assertTrue((root / source).exists())
                                 sources.append(destination)
-                        self.assertEqual(sources, ['metafix/templates', 'metafix/static', 'metafix', 'metafix/assets'])
+                        self.assertEqual(sources, ['metafix/templates', 'metafix/static', 'metafix', 'metafix', 'metafix/assets'])
                         if system in ('Windows', 'Darwin'):
                             extension = 'ico' if system == 'Windows' else 'icns'
                             self.assertEqual(command[command.index('--icon') + 1],
@@ -67,6 +70,9 @@ class BuildPathsTest(unittest.TestCase):
                         else:
                             self.assertNotIn('--icon', command)
                         self.assertEqual((root / 'metafix/_version.txt').read_text().strip(), '1.2.3')
+                        text = (root / 'metafix/THIRD-PARTY-LICENSES.txt').read_text(encoding='utf-8')
+                        for part in ('GPL fixture', 'LGPL fixture', 'truststore ', 'PYTHON SOFTWARE FOUNDATION'):
+                            self.assertIn(part, text)
                         if system == 'Darwin':
                             self.assertEqual(command[command.index('--target-architecture') + 1], 'arm64')
                 finally:

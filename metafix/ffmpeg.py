@@ -1,5 +1,6 @@
 """AVI metadata reading and lossless remuxing."""
 import json
+import logging
 import subprocess
 from .processes import run_hidden
 from pathlib import Path
@@ -37,7 +38,7 @@ def ffmpeg_read_creation_time(filepath):
         clean = format_datetime(raw)
         return clean
     except Exception as e:
-        print("ffprobe error:", e)
+        logging.getLogger(__name__).warning("ffprobe could not read %s: %s", filepath, e)
         return ""
 
 

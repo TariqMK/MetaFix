@@ -1,0 +1,38 @@
+# Bug report form. MetaFix's "Report a problem" link fills in the version and os fields by id.
+name: Bug report
+description: Something isn't working right
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Added a folder of 200 photos
+        2. Selected Shift and moved the dates by 1 hour
+        3. Selected Preview, and 3 files showed an error
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MetaFix version
+      description: Next to the MetaFix name at the top of the window
+      placeholder: e.g. 2.0.5
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. Windows 11, macOS 26.1, Ubuntu 24.04
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots or a screen recording help a lot. The log file helps too (Tools > View logs). You can drag them in here.

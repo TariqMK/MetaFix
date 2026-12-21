@@ -8,6 +8,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scripts import licences
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -26,6 +29,7 @@ def main():
         raise SystemExit('macOS releases must be built natively for Apple Silicon')
     # Embed the allocated release version without committing a version bump.
     (root / 'metafix' / '_version.txt').write_text(args.version + '\n', encoding='utf-8')
+    (root / 'metafix' / licences.FILE_NAME).write_text(licences.notices(root), encoding='utf-8')
     # Run from the repo root without --specpath, so PyInstaller resolves these relative paths
     # from here. --specpath made it look for them under build/ instead.
     command = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
@@ -33,6 +37,7 @@ def main():
                '--add-data', 'metafix/templates:metafix/templates',
                '--add-data', 'metafix/static:metafix/static',
                '--add-data', 'metafix/_version.txt:metafix',
+               '--add-data', f'metafix/{licences.FILE_NAME}:metafix',
                '--add-data', f'{icon.relative_to(root).as_posix()}:metafix/assets',
                '--hidden-import', 'webview.platforms.qt',
                '--collect-data', 'webview', '--collect-submodules', 'webview.dom']

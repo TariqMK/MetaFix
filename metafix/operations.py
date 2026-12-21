@@ -1,5 +1,8 @@
 """Validated, serialized media batches with exact backup records."""
+import logging
 from pathlib import Path
+import time
+from .app_log import last_lines
 from .config import state
 from .fields import ALL_DEST_FIELDS, AVI_EXTS, COPY_SOURCE_FIELDS
 from .dates import format_datetime, compute_shifted_dt, set_win_creation_time
@@ -9,6 +12,9 @@ from .ffmpeg import ffmpeg_available, ffmpeg_write_creation_time
 from .backups import create_backup, fingerprint, save_record, restore_record, owned_records, delete_record
 from .files import _file_list, _rename_file, is_backup_path
 from .session import exclusive
+
+
+log = logging.getLogger(__name__)
 
 
 def _validate(data):
@@ -79,6 +85,7 @@ def preview(data):
         plan, error = _plan(data)
         if error:
             return error, 400
+        log.info("Preview: %s mode, %d files", data.get("mode", "manual"), len(plan[0]))
         return plan[2]
     except (ValueError, TypeError) as exc:
         return {'error': str(exc)}, 400
@@ -93,6 +100,10 @@ def apply_changes(data):
     except (ValueError, TypeError) as exc:
         return {'error': str(exc)}, 400
     files, dest_fields, plan = planned
+    started = time.monotonic()
+    log.info('Apply started: %s mode, %d files, fields %s, options %s', data.get('mode', 'manual'), len(files),
+             ', '.join(dest_fields), ', '.join(o for o in ('touch_fs', 'win_creation', 'rename', 'replace_name')
+                                               if data.get(o, o == 'touch_fs')) or 'none')
     results, renamed, records = {}, {}, []
     for file in files:
         record = None
@@ -147,6 +158,12 @@ def apply_changes(data):
             elif record and written and record not in records:
                 records.append(record)
             results[file] = {'ok': False, 'current': file, 'error': str(exc)}
+    for path, outcome in results.items():
+        if not outcome['ok']:
+            log.warning('Apply failed for %s: %s', path, last_lines(outcome['error']))
+    failed = sum(not outcome['ok'] for outcome in results.values())
+    log.info('Apply finished in %.1f s: %d updated, %d failed, %d renamed, %d backups kept',
+             time.monotonic() - started, len(results) - failed, failed, len(renamed), len(records))
     if records:
         state['last_batch'] = records
     state['files'] = [renamed.get(f, f) for f in state['files']]
@@ -170,6 +187,11 @@ def undo():
         except Exception as exc:
             pending.append(record)
             errors[record['current']] = str(exc)
+    for path, message in errors.items():
+        log.warning('Undo failed for %s: %s', path, last_lines(message))
+    for message in warnings:
+        log.warning('Undo: %s', last_lines(message))
+    log.info('Undo finished: %d restored, %d failed', len(renamed), len(errors))
     state['last_batch'] = pending
     state['files'] = [renamed.get(f, f) for f in state['files']]
     return {'ok': not errors, 'file_errors': errors, 'errors': list(errors.values()),
@@ -198,6 +220,9 @@ def cleanup_backups(data=None):
             errors[record['backup']] = str(exc)
             if not Path(record['backup']).exists():
                 deleted.append(record['backup'])
+    for path, message in errors.items():
+        log.warning('Backup could not be deleted: %s: %s', path, message)
+    log.info('Backups deleted: %d of %d', len(deleted), len(records))
     state['last_batch'] = [r for r in state['last_batch'] if r['backup'] not in deleted]
     return {'ok': not errors, 'count': len(deleted), 'errors': list(errors.values()),
             'can_undo': bool(state['last_batch']), 'undo_count': len(state['last_batch'])}

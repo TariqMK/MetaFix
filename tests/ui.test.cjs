@@ -184,3 +184,17 @@ test('per-file preview errors appear in their rows', async () => {
   assert.match(run("newDateCell('a.jpg', '—')"), /Source field CreateDate is empty/);
   assert.match(element('statusMsg').textContent, /1 file can't use this edit/);
 });
+test('help shows the path only when the file manager or browser fails', async () => {
+  const { run, sandbox, element } = ui();
+  let shown = 0;
+  element('helpDialog').showModal = () => { shown += 1; };
+  sandbox.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true, path: '/x/MetaFix.log', message: '' }) });
+  await run('viewLogs()');
+  assert.equal(shown, 0);
+  sandbox.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: false, path: '/x/MetaFix.log', message: 'Failed.' }) });
+  await run('viewLogs()');
+  assert.equal(shown, 1);
+  assert.equal(element('helpTitle').textContent, 'View logs');
+  assert.equal(element('helpPath').textContent, '/x/MetaFix.log');
+  assert.equal(element('helpCopy').textContent, 'Copy path');
+});

@@ -1,0 +1,15 @@
+# Feature idea form.
+name: Feature idea
+description: Something you'd like MetaFix to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like MetaFix to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?

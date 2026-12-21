@@ -68,6 +68,8 @@ MetaFix can rename each file to start with its new date, for example `2019-06-14
 - Settings are kept in a `data` folder beside the app. Backup records are kept in `data/backup-records/`. Move the app, and its settings move with it.
 - MetaFix connects to the internet in one case only. When you select **Check for updates**, it asks GitHub (api.github.com) for the latest version number. It sends only the app name, `MetaFix`. It sends nothing about you or your files, and keeps nothing.
 - If a newer version exists, selecting it opens the GitHub release page in your browser. MetaFix downloads nothing itself.
+- MetaFix keeps a log file, `MetaFix.log`, in the `data` folder. It records what the app does and any errors, including file names, to help fix problems. It never leaves your computer unless you send it. To find it, select **Tools > View logs**.
+- **Report a problem** opens a page on GitHub in your browser, with your MetaFix version and operating system filled in. Nothing is sent until you submit it there.
 
 ## Download
 
@@ -227,6 +229,23 @@ The summary line above the table shows how many files were changed. Errors show 
 1. Select **Check for updates** beside the version number, next to the MetaFix name.
 2. If a newer version exists, it shows in gold. Select it to open the release page in your browser.
 
+If MetaFix can't check GitHub's security certificate, check the computer's date and time. Then check any antivirus or VPN that inspects web traffic.
+
+### Report a problem
+
+You need a free GitHub account.
+
+1. Select **Tools > Report a problem…**. The bug report page opens in your browser.
+2. Describe what happened and how to make it happen again.
+3. To add the log file, select **Tools > View logs** and drag `MetaFix.log` into the page. It contains file names, so read it first.
+4. Submit the page.
+
+You can also [report a bug](https://github.com/TariqMK/MetaFix/issues/new?template=bug.yml) or [suggest an idea](https://github.com/TariqMK/MetaFix/issues/new?template=idea.yml) directly on GitHub.
+
+### Licences
+
+Select **Tools > Licences** to read the licences of MetaFix and the software it includes.
+
 ## For developers
 
 Building the app yourself or changing it? Everything you need is below.
@@ -243,7 +262,7 @@ pip install -r requirements.txt
 python MetaFix.py
 ```
 
-Runtime dependencies (`requirements.txt`): `flask`, `pywebview[qt]`, `python-dateutil`.
+Runtime dependencies (`requirements.txt`): `flask`, `pywebview[qt]`, `python-dateutil`, `truststore`.
 
 A source run shows the version `v0.0.0+dev`.
 
@@ -309,6 +328,8 @@ MetaFix/
 |-- metafix/
 |   |-- __init__.py             Flask factory and build version
 |   |-- desktop.py              Window, server, drag-and-drop
+|   |-- app_log.py              Log file
+|   |-- support.py              View logs, problem reports, licence notices
 |   |-- routes.py               HTTP endpoints and file dialogs
 |   |-- updates.py              Manual update check
 |   |-- config.py               Configuration and session state
@@ -327,13 +348,16 @@ MetaFix/
 |       |-- css/app.css         Styles
 |       `-- js/app.js           Interface logic
 |-- .github/workflows/release.yml
+|-- .github/ISSUE_TEMPLATE/     Bug report and feature idea forms
 |-- scripts/                    Build, versioning, self-test and end-to-end checks
 |-- tests/                      Safety, UI, release, version, build checks
 |-- packaging/requirements.txt  Release build dependencies
+|-- packaging/licences/         Licence texts the bundled packages leave out
 |-- docs/                       GitHub Pages product page
 |   `-- assets/                 README banner, screenshots and app icons (SVG masters)
 |-- data/                       Generated app data (ignored)
 |   |-- config.json             Saved executable paths
+|   |-- MetaFix.log             Log file, trimmed to about 1 MB
 |   `-- backup-records/         Ownership and integrity records
 |-- requirements.txt            Source runtime dependencies
 `-- README.md
@@ -348,13 +372,14 @@ MetaFix/
 | Metadata | [ExifTool](https://exiftool.org/) (subprocess) |
 | AVI dates | [FFmpeg](https://ffmpeg.org/) stream copy (subprocess) |
 | Date maths | [python-dateutil](https://dateutil.readthedocs.io/) |
+| Certificate checks | [truststore](https://truststore.readthedocs.io/) |
 | Packaging | [PyInstaller](https://pyinstaller.org/) |
 | UI fonts | System UI and monospace fonts (no network needed) |
 
 **App data**
 
 - `data/config.json` is stored relative to the app folder, not the working directory. In a packaged build it lives beside the executable in `data/` (inside `MetaFix.app/Contents/MacOS/` on macOS).
-- The `data/` folder is created when settings are first saved, and is ignored by Git.
+- The `data/` folder is created when the app first starts, and is ignored by Git.
 - Loaded files and the last batch stay in memory only.
 - Ignored `Meta/` holds local handover notes and legacy files. `venv/` and `MetaFix.bat` are local environment and launcher files. Build output and Python caches are ignored too.
 
@@ -396,7 +421,7 @@ MetaFix/
 
 ```bash
 uv run --with playwright playwright install chromium
-uv run --python 3.12 --with flask --with python-dateutil --with playwright python docs/assets/make_screenshots.py
+uv run --python 3.12 --with flask --with python-dateutil --with truststore --with playwright python docs/assets/make_screenshots.py
 ```
 
 The first command is needed once only. The other screenshots (`set-date-preview-dark`, `shift-preview-dark`, `shift-preview-light`) were made before this script and are not retaken by it.
@@ -447,6 +472,8 @@ Use Python 3.12:
 python -m pip install -r packaging/requirements.txt
 python scripts/build.py --version 1.0.0
 ```
+
+The build writes `metafix/THIRD-PARTY-LICENSES.txt` from the installed packages and includes it in the app.
 
 The tracked build script packages the current package layout. The legacy spec in ignored `Meta/` is not used.
 

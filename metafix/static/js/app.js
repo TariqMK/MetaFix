@@ -21,6 +21,7 @@ const ICON_ALERT = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circl
 async function init() {
   const cfg = await api('/api/config');
   toolsMissing = !cfg.exiftool_path;
+  document.getElementById('logsBtn').title = `Show the log file in ${cfg.file_manager}`;
   if (cfg.exiftool_path) document.getElementById('exifStatus').textContent = cfg.exiftool_path;
   if (cfg.ffmpeg_path) document.getElementById('ffmpegStatus').textContent = cfg.ffmpeg_path;
 
@@ -105,6 +106,44 @@ async function updateAction() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// ── HELP ───────────────────────────────────────────────────────────────────────
+async function viewLogs() {
+  await openOutside('/api/help/logs', 'View logs', "The log file's location is:", 'Copy path');
+}
+
+// Opens a page in the browser. Nothing is sent until the user submits it there.
+async function reportProblem() {
+  await openOutside('/api/help/report', 'Report a problem', 'You can still open this page yourself:', 'Copy link');
+}
+
+async function openOutside(endpoint, title, hint, copyLabel) {
+  try {
+    const res = await api(endpoint, {});
+    setToolsOpen(false);
+    if (res.ok) return;
+    document.getElementById('helpTitle').textContent = title;
+    document.getElementById('helpMessage').textContent = `${res.message} ${hint}`;
+    document.getElementById('helpPath').textContent = res.path;
+    document.getElementById('helpCopy').textContent = copyLabel;
+    document.getElementById('helpDialog').showModal();
+  } catch (error) { setStatus(error.message, 'bad'); }
+}
+
+function copyHelpPath() {
+  // Qt's web view can refuse the async clipboard, so copy the selected text instead.
+  window.getSelection().selectAllChildren(document.getElementById('helpPath'));
+  document.getElementById('helpCopy').textContent = document.execCommand('copy') ? 'Copied' : 'Select and copy it';
+}
+
+async function showLicences() {
+  try {
+    const res = await api('/api/help/licences');
+    setToolsOpen(false);
+    document.getElementById('licencesText').textContent = res.text;
+    document.getElementById('licencesDialog').showModal();
+  } catch (error) { setStatus(error.message, 'bad'); }
 }
 
 // ── EXIFTOOL / FFMPEG ──────────────────────────────────────────────────────────

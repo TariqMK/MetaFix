@@ -1,4 +1,5 @@
 """Validated media collection and timestamp renaming."""
+import logging
 import os
 from pathlib import Path
 from .config import state
@@ -34,12 +35,14 @@ def collect_paths(paths, recursive=False):
 
 
 def _add_paths(new_files):
+    before = len(state['files'])
     existing = {os.path.normcase(str(Path(f).resolve())) for f in state['files']}
     for file in collect_paths(new_files):
         key = os.path.normcase(file)
         if key not in existing:
             state['files'].append(file)
             existing.add(key)
+    logging.getLogger(__name__).info('Added %d files, %d in the list', len(state['files']) - before, len(state['files']))
 
 
 def _file_list():

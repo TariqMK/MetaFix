@@ -1,9 +1,9 @@
 """Runtime configuration and shared desktop session state."""
 import json
-import sys
-from pathlib import Path
+import logging
 
-APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+from .app_log import APP_DIR
+
 CONFIG = APP_DIR / "data" / "config.json"
 state = {"files": [], "last_batch": [], "config": {}}
 
@@ -13,8 +13,8 @@ def load_config():
             # utf-8-sig also reads files saved with a BOM, which Windows editors can add.
             with CONFIG.open("r", encoding="utf-8-sig") as config_file:
                 return json.load(config_file)
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as error:
+            logging.getLogger(__name__).warning("Settings could not be read, so defaults are used: %s", error)
     return {}
 
 
